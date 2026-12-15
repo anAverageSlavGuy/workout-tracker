@@ -25,6 +25,7 @@ import {
   useDeleteSet,
   useDeleteSession,
   useUpdateSessionDate,
+  useReorderSession,
 } from "../../hooks/useSessions";
 import { useSwipeBack } from "../../hooks/useSwipeBack";
 import { ExercisePicker } from "../../components/ExercisePicker";
@@ -52,6 +53,7 @@ export default function SessionScreen() {
   const deleteSet = useDeleteSet();
   const deleteSession = useDeleteSession();
   const updateSessionDate = useUpdateSessionDate();
+  const reorderSession = useReorderSession();
   const { confirm, confirmModal } = useConfirmModal();
 
   const [showPicker, setShowPicker] = useState(false);
@@ -185,6 +187,23 @@ export default function SessionScreen() {
       });
     }
     clearInput(exercise.id);
+  }
+
+  async function handleMoveExercise(index: number, direction: -1 | 1) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= setsByExercise.length) return;
+
+    const reordered = [...setsByExercise];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    const updates = reordered.flatMap(({ sets }) => sets).map((set, setIndex) => ({
+      id: set.id,
+      set_number: setIndex + 1,
+    }));
+
+    if (isOffline) await offline.reorder(updates);
+    else await reorderSession.mutateAsync({ session_id: id, updates });
   }
 
   async function handleDeleteSession() {
@@ -324,7 +343,7 @@ export default function SessionScreen() {
           </View>
         )}
 
-        {setsByExercise.map(({ exercise, sets }) => (
+        {setsByExercise.map(({ exercise, sets }, exerciseIndex) => (
           <View key={exercise.id} style={styles.exerciseGroup}>
             <View style={styles.exerciseHeader}>
               <View style={styles.exAccentBar} />
@@ -342,7 +361,27 @@ export default function SessionScreen() {
                   <MuscleActivationBadges exercise={exercise} size="small" />
                 </View>
               </View>
-              <Text style={styles.setCount}>{sets.length} SET</Text>
+              <View style={styles.exerciseActions}>
+                <Text style={styles.setCount}>{sets.length} SET</Text>
+                <View style={styles.moveButtons}>
+                  <TouchableOpacity
+                    accessibilityLabel={`Sposta ${exercise.name} sopra`}
+                    onPress={() => handleMoveExercise(exerciseIndex, -1)}
+                    disabled={exerciseIndex === 0 || reorderSession.isPending || offline.isSyncing}
+                    style={styles.moveButton}
+                  >
+                    <Ionicons name="chevron-up" size={16} color={exerciseIndex === 0 ? colors.textDim : colors.accent} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    accessibilityLabel={`Sposta ${exercise.name} sotto`}
+                    onPress={() => handleMoveExercise(exerciseIndex, 1)}
+                    disabled={exerciseIndex === setsByExercise.length - 1 || reorderSession.isPending || offline.isSyncing}
+                    style={styles.moveButton}
+                  >
+                    <Ionicons name="chevron-down" size={16} color={exerciseIndex === setsByExercise.length - 1 ? colors.textDim : colors.accent} />
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
 
             <View style={styles.setHeaders}>
@@ -596,6 +635,16 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   setCount: { fontSize: 9, color: colors.textMuted, letterSpacing: 2 },
+  exerciseActions: { alignItems: "flex-end", gap: 7 },
+  moveButtons: { flexDirection: "row", gap: 4 },
+  moveButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.bg,
+  },
   setHeaders: {
     flexDirection: "row",
     paddingHorizontal: 16,

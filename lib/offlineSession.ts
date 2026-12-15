@@ -3,7 +3,7 @@ import { Session, SessionSet } from './types'
 
 export type OfflineSessionOperation =
   | { id: string; type: 'insert_set'; payload: SessionSet }
-  | { id: string; type: 'update_set'; payload: { id: string; weight: number; reps: number | null; rpe?: number | null; set_type?: SessionSet['set_type'] } }
+  | { id: string; type: 'update_set'; payload: { id: string; weight?: number; reps?: number | null; set_number?: number; rpe?: number | null; set_type?: SessionSet['set_type'] } }
   | { id: string; type: 'delete_set'; payload: { id: string } }
   | { id: string; type: 'update_session'; payload: { id: string; date: string } }
 
@@ -111,7 +111,7 @@ export async function addSetOffline(sessionId: string, input: Omit<SessionSet, '
   return { set, session: next }
 }
 
-export async function updateSetOffline(sessionId: string, input: { id: string; weight: number; reps: number | null; rpe?: number | null; set_type?: SessionSet['set_type'] }) {
+export async function updateSetOffline(sessionId: string, input: { id: string; weight?: number; reps?: number | null; set_number?: number; rpe?: number | null; set_type?: SessionSet['set_type'] }) {
   return updateLocal(
     sessionId,
     { id: makeId(), type: 'update_set', payload: input },
@@ -153,7 +153,7 @@ function setRow(set: SessionSet) {
 
 export async function syncSession(sessionId: string, sync: {
   insertSet: (set: ReturnType<typeof setRow>) => Promise<void>
-  updateSet: (set: Extract<OfflineSessionOperation, { type: 'update_set' }>['payload']) => Promise<void>
+  updateSets: (sets: Array<Extract<OfflineSessionOperation, { type: 'update_set' }>['payload']>) => Promise<void>
   deleteSet: (set: { id: string }) => Promise<void>
   updateSession: (input: { id: string; date: string }) => Promise<void>
 }) {
@@ -161,12 +161,22 @@ export async function syncSession(sessionId: string, sync: {
   if (!record || record.operations.length === 0) return record?.session ?? null
 
   let completed = 0
-  for (const operation of record.operations) {
-    if (operation.type === 'insert_set') await sync.insertSet(setRow(operation.payload))
-    if (operation.type === 'update_set') await sync.updateSet(operation.payload)
-    if (operation.type === 'delete_set') await sync.deleteSet(operation.payload)
-    if (operation.type === 'update_session') await sync.updateSession(operation.payload)
-    completed += 1
+  while (completed < record.operations.length) {
+    const operation = record.operations[completed]
+    if (operation.type === 'update_set') {
+      const updatesById = new Map<string, Extract<OfflineSessionOperation, { type: 'update_set' }>['payload']>()
+      while (completed < record.operations.length && record.operations[completed].type === 'update_set') {
+        const update = (record.operations[completed] as Extract<OfflineSessionOperation, { type: 'update_set' }>).payload
+        updatesById.set(update.id, { ...updatesById.get(update.id), ...update })
+        completed += 1
+      }
+      await sync.updateSets([...updatesById.values()])
+    } else {
+      if (operation.type === 'insert_set') await sync.insertSet(setRow(operation.payload))
+      if (operation.type === 'delete_set') await sync.deleteSet(operation.payload)
+      if (operation.type === 'update_session') await sync.updateSession(operation.payload)
+      completed += 1
+    }
     const latest = await readRecord(sessionId)
     if (latest) await writeRecord(sessionId, { ...latest, operations: latest.operations.slice(completed) })
   }

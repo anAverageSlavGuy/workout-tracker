@@ -6,6 +6,7 @@ import { checkNetworkQuality } from '../lib/networkStatus'
 import {
   addSetOffline,
   deleteSetOffline,
+  getCachedSession,
   getPendingOperationCount,
   getOfflineMode,
   getAutomaticOfflineMode,
@@ -76,7 +77,7 @@ export function useOfflineWorkout(sessionId: string) {
     })
   }, [addSet, sessionId])
 
-  const updateSet = useCallback(async (input: { id: string; weight: number; reps: number | null; rpe?: number | null; set_type?: SessionSet['set_type'] }) => {
+  const updateSet = useCallback(async (input: { id: string; weight?: number; reps?: number | null; set_number?: number; rpe?: number | null; set_type?: SessionSet['set_type'] }) => {
     const session = await updateSetOffline(sessionId, input)
     // Update the visible query from the current cache as well as the local
     // record. This avoids replacing the query with a stale snapshot when the
@@ -109,6 +110,15 @@ export function useOfflineWorkout(sessionId: string) {
     await refreshPending()
   }, [refreshPending, sessionId, updateCache])
 
+  const reorder = useCallback(async (updates: Array<{ id: string; set_number: number }>) => {
+    for (const update of updates) {
+      await updateSetOffline(sessionId, update)
+    }
+    const current = await getCachedSession(sessionId)
+    if (current) updateCache(current)
+    await refreshPending()
+  }, [refreshPending, sessionId, updateCache])
+
   const sync = useCallback(async () => {
     if (isSyncing) return
     setIsSyncing(true)
@@ -119,8 +129,11 @@ export function useOfflineWorkout(sessionId: string) {
           const { error } = await supabase.from('session_sets').upsert(set, { onConflict: 'id' })
           if (error) throw error
         },
-        updateSet: async ({ id, ...updates }) => {
-          const { error } = await supabase.from('session_sets').update(updates).eq('id', id)
+        updateSets: async updates => {
+          const { error } = await supabase.rpc('sync_session_sets', {
+            p_session_id: sessionId,
+            p_updates: updates,
+          })
           if (error) throw error
         },
         deleteSet: async ({ id }) => {
@@ -144,5 +157,5 @@ export function useOfflineWorkout(sessionId: string) {
     }
   }, [isSyncing, qc, refreshPending, sessionId, updateCache])
 
-  return { isOfflineMode, setIsOfflineMode, pendingCount, isSyncing, syncError, addSet, addExercise, updateSet, deleteSet, updateDate, sync }
+  return { isOfflineMode, setIsOfflineMode, pendingCount, isSyncing, syncError, addSet, addExercise, updateSet, deleteSet, updateDate, reorder, sync }
 }

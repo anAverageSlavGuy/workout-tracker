@@ -203,6 +203,7 @@ export function useUpdateSet() {
       session_id: string
       weight?: number
       reps?: number | null
+      set_number?: number
       rpe?: number | null
       set_type?: string | null
     }) => {
@@ -218,6 +219,24 @@ export function useUpdateSet() {
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: ['session', vars.session_id] })
+    },
+  })
+}
+
+export function useReorderSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { session_id: string; updates: Array<{ id: string; set_number: number }> }) => {
+      const { error } = await supabase.rpc('reorder_session_sets', {
+        p_session_id: input.session_id,
+        p_updates: input.updates,
+      })
+      if (error) throw error
+      return input.session_id
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: ['session', vars.session_id] })
+      qc.invalidateQueries({ queryKey: ['sessions'] })
     },
   })
 }

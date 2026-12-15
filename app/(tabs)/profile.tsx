@@ -146,7 +146,7 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <View style={{ flex: 1 }} />
-        <View style={styles.ornamentBottom}>
+        <View>
         </View>
         <Text style={styles.version}>PUMPING IRON v1.0.0</Text>
       </ScrollView>
