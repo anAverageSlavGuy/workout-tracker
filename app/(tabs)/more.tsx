@@ -7,10 +7,11 @@ import { useIsAdmin } from '../../hooks/useAdmin'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
-type MoreItem = { title: string; subtitle: string; icon: IconName; route: '/(tabs)/stats' | '/(tabs)/profile' | '/admin' }
+type MoreItem = { title: string; subtitle: string; icon: IconName; route: '/(tabs)/stats' | '/(tabs)/profile' | '/(tabs)/ranked' | '/admin' }
 
 const baseItems: MoreItem[] = [
   { title: 'STATISTICHE', subtitle: 'Progressi, frequenza e volume', icon: 'bar-chart', route: '/(tabs)/stats' },
+  { title: 'RANKED', subtitle: 'Sfida gli amici su forza e volume per gruppo muscolare', icon: 'trophy', route: '/(tabs)/ranked' },
   { title: 'PROFILO', subtitle: 'Account e target nutrition', icon: 'person', route: '/(tabs)/profile' },
 ]
 

@@ -72,6 +72,7 @@ export interface NutritionProfile {
   protein_goal: number
   carbs_goal: number
   fat_goal: number
+  body_weight: number | null
   created_at: string
   updated_at: string
 }

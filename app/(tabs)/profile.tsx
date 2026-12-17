@@ -18,6 +18,7 @@ export default function ProfileScreen() {
   const [proteinGoal, setProteinGoal] = useState('120')
   const [carbsGoal, setCarbsGoal] = useState('250')
   const [fatGoal, setFatGoal] = useState('55')
+  const [bodyWeight, setBodyWeight] = useState('')
   const { confirm, confirmModal } = useConfirmModal()
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export default function ProfileScreen() {
     setProteinGoal(String(nutritionProfile.protein_goal))
     setCarbsGoal(String(nutritionProfile.carbs_goal))
     setFatGoal(String(nutritionProfile.fat_goal))
+    setBodyWeight(nutritionProfile.body_weight ? String(nutritionProfile.body_weight) : '')
   }, [nutritionProfile])
 
   async function handleSignOut() {
@@ -50,6 +52,7 @@ export default function ProfileScreen() {
         protein_goal: Number(proteinGoal) || 120,
         carbs_goal: Number(carbsGoal) || 250,
         fat_goal: Number(fatGoal) || 55,
+        body_weight: bodyWeight.trim() === '' ? null : Number(bodyWeight.replace(',', '.')),
       })
       if (Platform.OS === 'web') {
         window.alert('Profilo nutrition salvato')
@@ -122,6 +125,17 @@ export default function ProfileScreen() {
                 onChangeText={setFatGoal}
                 keyboardType="numeric"
                 placeholder="55"
+                placeholderTextColor={colors.textDim}
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.inputLabel}>PESO CORPOREO KG</Text>
+              <TextInput
+                style={styles.input}
+                value={bodyWeight}
+                onChangeText={setBodyWeight}
+                keyboardType="decimal-pad"
+                placeholder="75"
                 placeholderTextColor={colors.textDim}
               />
             </View>

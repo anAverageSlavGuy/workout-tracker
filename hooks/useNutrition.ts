@@ -43,7 +43,10 @@ export function useUpsertNutritionProfile() {
       if (error) throw error
       return data as NutritionProfile
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['nutrition_profile'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['nutrition_profile'] })
+      void qc.invalidateQueries({ queryKey: ['ranked_snapshot'] })
+    },
   })
 }
 

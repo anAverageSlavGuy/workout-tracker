@@ -43,6 +43,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="more" options={{ title: 'Altro', tabBarIcon: ({ focused }) => icon('ellipsis-horizontal', focused) }} />
       <Tabs.Screen name="stats" options={{ href: null }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
+      <Tabs.Screen name="ranked" options={{ href: null }} />
     </Tabs>
   )
 }
